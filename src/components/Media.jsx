@@ -26,7 +26,7 @@ export function VideoMsg({ msg, onOpen }) {
   const src = useMediaSrc(msg)
   if (!src) return <div style={skeleton(150)} />
   return (
-    <div className="vidwrap">
+    <div className="vidwrap" style={{ aspectRatio: `${msg.width || 16} / ${msg.height || 9}` }}>
       <video src={src} controls playsInline preload="metadata" />
       {msg.durationMs ? (
         <span style={{ position: 'absolute', insetInlineStart: 10, bottom: 10, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 10.5, padding: '2px 7px', borderRadius: 99, fontFamily: 'Inter' }}>

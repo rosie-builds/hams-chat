@@ -37,7 +37,7 @@ function seed() {
       { id: 'm6', from: 'peer', kind: 'text', text: 'ماشي، هعدّلها وأبعتهالك', at: at(1, 18, 26), status: 'read' },
       { id: 'm7', from: 'peer', kind: 'voice', mediaUrl: '/demo/voice-1.m4a', durationMs: 6000, at: at(0, 12, 53), status: 'read' },
       { id: 'm8', from: 'me', kind: 'text', text: 'سمعتها، الفكرة واضحة. هبدأ فيها دلوقتي', at: at(0, 12, 55), status: 'read' },
-      { id: 'm9a', from: 'peer', kind: 'video', mediaUrl: '/demo/clip.mp4', durationMs: 6000, text: 'شوف الحركة دي', at: at(0, 13, 4), status: 'read' },
+      { id: 'm9a', from: 'peer', kind: 'video', mediaUrl: '/demo/clip.mp4', durationMs: 6000, width: 640, height: 360, text: 'شوف الحركة دي', at: at(0, 13, 4), status: 'read' },
       { id: 'm9', from: 'peer', kind: 'gif', mediaUrl: '/demo/gif-2.jpg', text: 'GIF', at: at(0, 13, 12), status: 'read' },
     ],
     cv_layla: [

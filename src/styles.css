@@ -234,7 +234,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 .bubble.out { background: var(--bubble-out); border-end-start-radius: 6px; color: var(--bubble-text); }
 .bubble.media { padding: 4px; }
 .bubble img.photo, .bubble video.photo { display: block; width: 100%; max-width: 250px; border-radius: 14px; }
-.vidwrap { position: relative; width: 248px; max-width: 100%; aspect-ratio: 3 / 4; max-height: 320px; border-radius: 14px; overflow: hidden; background: #0b0f18; }
+.vidwrap { position: relative; width: 248px; max-width: 100%; aspect-ratio: 16 / 9; max-height: 320px; border-radius: 14px; overflow: hidden; background: #0b0f18; }
 .vidwrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bubble .cap { padding: 4px 6px 0; }
 .meta {
