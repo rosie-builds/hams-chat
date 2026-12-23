@@ -24,7 +24,11 @@ export default function App() {
   const [tab, setTab] = useState('chats')
   const [openId, setOpenId] = useState(null)
   const [toast, setToast] = useState('')
-  const [theme, setTheme] = useState(() => localStorage.getItem('hams.theme') || 'light')
+  const [theme, setTheme] = useState(() => {
+    const q = new URLSearchParams(location.search).get('theme')
+    if (q === 'dark' || q === 'light') return q
+    return localStorage.getItem('hams.theme') || 'light'
+  })
   const [installEvt, setInstallEvt] = useState(null)
   const toastTimer = useRef(null)
 
