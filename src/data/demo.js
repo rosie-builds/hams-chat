@@ -35,10 +35,11 @@ function seed() {
       { id: 'm4', from: 'peer', kind: 'image', mediaUrl: '/demo/shot-dashboard.jpg', width: 900, height: 600, text: 'شوف كده', at: at(1, 18, 21), status: 'read' },
       { id: 'm5', from: 'me', kind: 'text', text: 'التباين في الكروت عالي شوية، لو خفّفته هيبقى أنضف', at: at(1, 18, 24), status: 'read' },
       { id: 'm6', from: 'peer', kind: 'text', text: 'ماشي، هعدّلها وأبعتهالك', at: at(1, 18, 26), status: 'read' },
-      { id: 'm7', from: 'peer', kind: 'voice', mediaUrl: '/demo/voice-1.m4a', durationMs: 6000, at: at(0, 12, 53), status: 'read' },
-      { id: 'm8', from: 'me', kind: 'text', text: 'سمعتها، الفكرة واضحة. هبدأ فيها دلوقتي', at: at(0, 12, 55), status: 'read' },
+      { id: 'm8', from: 'me', kind: 'text', text: 'الملف وصل، الفكرة واضحة', at: at(0, 12, 55), status: 'read' },
       { id: 'm9a', from: 'peer', kind: 'video', mediaUrl: '/demo/clip.mp4', durationMs: 6000, width: 640, height: 360, text: 'شوف الحركة دي', at: at(0, 13, 4), status: 'read' },
       { id: 'm9', from: 'peer', kind: 'gif', mediaUrl: '/demo/gif-2.jpg', text: 'GIF', at: at(0, 13, 12), status: 'read' },
+      { id: 'm10', from: 'me', kind: 'text', text: 'تمام، شوفتها دلوقتي', at: at(0, 13, 14), status: 'read' },
+      { id: 'm11', from: 'me', kind: 'text', text: 'هبدأ فيه على طول', at: at(0, 13, 15), status: 'read' },
     ],
     cv_layla: [
       { id: 'l1', from: 'me', kind: 'text', text: 'الملف وصل ولا لسه؟', at: at(1, 11, 2), status: 'read' },
@@ -54,7 +55,7 @@ function seed() {
       { id: 's2', from: 'peer', kind: 'text', text: 'شكراً يا روزي', at: at(1, 20, 5), status: 'read' },
     ],
     cv_saved: [
-      { id: 'v1', from: 'me', kind: 'text', text: 'أفكار همس: خلفية منقوشة، فقاعات خضراء، فويس، علامات قراءة', at: at(2, 10, 0), status: 'read' },
+      { id: 'v1', from: 'me', kind: 'text', text: 'أفكار همس: خلفية منقوشة، فقاعات خضراء، علامات قراءة', at: at(2, 10, 0), status: 'read' },
       { id: 'v2', from: 'me', kind: 'image', mediaUrl: '/demo/shot-note.jpg', width: 900, height: 700, at: at(2, 10, 3), status: 'read' },
     ],
   }

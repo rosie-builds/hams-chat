@@ -6,11 +6,11 @@ import ContactsScreen from './components/ContactsScreen'
 import CallsScreen from './components/CallsScreen'
 import SettingsScreen from './components/SettingsScreen'
 import AuthScreen from './components/AuthScreen'
-import { ChatTab, PhoneTab, ContactsTab, GearTab } from './components/Icons'
+import { ChatTab, Clock, ContactsTab, GearTab } from './components/Icons'
 
 const TABS = [
   { id: 'chats', label: 'الرسائل', icon: ChatTab },
-  { id: 'calls', label: 'الأخيرة', icon: PhoneTab },
+  { id: 'calls', label: 'الأخيرة', icon: Clock },
   { id: 'contacts', label: 'جهات الاتصال', icon: ContactsTab },
   { id: 'settings', label: 'الإعدادات', icon: GearTab },
 ]
@@ -138,7 +138,7 @@ export default function App() {
               />
             </>
           )}
-          {tab === 'calls' && <CallsScreen state={state} toast={say} />}
+          {tab === 'calls' && <CallsScreen state={state} onOpen={openConv} />}
           {tab === 'contacts' && (
             <ContactsScreen
               state={state}

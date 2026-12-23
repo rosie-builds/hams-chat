@@ -54,6 +54,12 @@ export const Camera = (p) => (
 export const Emoji = (p) => (
   <svg {...S(p)}><circle cx="12" cy="12" r="8.5" /><path d="M8.6 14.2c.9 1.2 2 1.8 3.4 1.8s2.5-.6 3.4-1.8" /><circle cx="9.2" cy="9.8" r="1" fill="currentColor" stroke="none" /><circle cx="14.8" cy="9.8" r="1" fill="currentColor" stroke="none" /></svg>
 )
+export const Sticker = (p) => (
+  <svg {...S(p)}><path d="M4.6 4.6h14.8v9.6l-5.2 5.2H4.6z" /><path d="M19.4 14.2h-3.4a2 2 0 0 0-2 2v3.4" /><circle cx="9.4" cy="10.2" r=".95" fill="currentColor" stroke="none" /><circle cx="14.6" cy="10.2" r=".95" fill="currentColor" stroke="none" /><path d="M9.1 13c.8.9 1.8 1.4 2.9 1.4s2.1-.5 2.9-1.4" /></svg>
+)
+export const Clock = (p) => (
+  <svg {...S(p)}><circle cx="12" cy="12" r="8.4" /><path d="M12 7.4V12l3.2 2" /></svg>
+)
 export const Play = (p) => (
   <svg {...S(p)}><path d="M8 5.5l11 6.5-11 6.5z" fill="currentColor" stroke="none" /></svg>
 )

@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Lock, More, Search, Plus, Check, Checks, Camera, Mic, GifIc, Video } from './Icons'
+import { Lock, More, Search, Plus, Check, Checks, Camera, GifIc, Video } from './Icons'
 import { listTime, arNum } from '../lib/format'
 
 function preview(c) {
   const m = c.lastMessage
   if (!m) return { text: 'ابدأ المحادثة', icon: null }
   if (m.kind === 'image') return { text: m.text || 'صورة', icon: 'camera' }
-  if (m.kind === 'voice') return { text: 'رسالة صوتية', icon: 'mic' }
   if (m.kind === 'video') return { text: m.text || 'فيديو', icon: 'video' }
   if (m.kind === 'gif') return { text: 'GIF', icon: 'gif' }
   if (m.kind === 'file') return { text: m.text || 'ملف', icon: null }
@@ -57,7 +56,6 @@ export default function ChatsScreen({ state, onOpen, onNew, onEnableNotification
                   ) : (
                     <>
                       {p.icon === 'camera' && <Camera size={13} />}
-                      {p.icon === 'mic' && <Mic size={13} />}
                       {p.icon === 'gif' && <GifIc size={13} />}
                       {p.icon === 'video' && <Video size={13} />}
                       {c.lastMessage?.from === 'me' && (c.lastMessage.status === 'read' ? <Checks size={14} /> : <Check size={12} />)}

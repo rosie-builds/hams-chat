@@ -4,7 +4,7 @@ export const toArDigits = (v) => String(v).replace(/[0-9]/g, (d) => AR_DIGITS[Nu
 
 export function timeOf(ts) {
   const d = new Date(ts)
-  return toArDigits(d.toLocaleTimeString(AR, { hour: 'numeric', minute: '2-digit' }))
+  return d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
 }
 
 export function dayKey(ts) {

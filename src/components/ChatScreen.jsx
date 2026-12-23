@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Back, Phone, Video, More, Plus, Camera, Mic, Emoji, Send, Check, Checks, Down, ImageIc, FileIc, GifIc, Lock } from './Icons'
-import { Photo, VideoMsg, Voice, FileMsg, Lightbox } from './Media'
-import { timeOf, dateSeparator, presence, dayKey, duration } from '../lib/format'
+import { Back, More, Plus, Camera, Send, Check, Checks, Down, ImageIc, FileIc, GifIc, Sticker, Video } from './Icons'
+import { Photo, VideoMsg, FileMsg, Lightbox } from './Media'
+import { timeOf, dateSeparator, presence, dayKey } from '../lib/format'
 import { compressImage, compressVideo, imageSize } from '../lib/compress'
 
-const EMOJIS = ['😀','😂','🥹','😍','😎','🤝','🙏','👍','👏','🔥','✨','💙','💚','🌙','☕','🎧','📌','✅','🤍','😅','😴','🤔','🥳','😭','💬','📷','🎙️','🚀','🌿','🍫','🎯','⭐','💡','🎉','🕊️','🧡','😇','🤗','💪','🧠']
+const EMOJIS = ['😀','😂','🥹','😍','😎','🤝','🙏','👍','👏','🔥','✨','💙','💚','🌙','☕','🎧','📌','✅','🤍','😅','😴','🤔','🥳','😭','💬','📷','🚀','🌿','🍫','🎯','⭐','💡','🎉','🕊️','🧡','😇','🤗','💪','🧠']
 
 function videoDuration(file) {
   return new Promise((resolve) => {
@@ -21,14 +21,11 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
   const [sheet, setSheet] = useState(null)
   const [light, setLight] = useState(null)
   const [menu, setMenu] = useState(false)
-  const [rec, setRec] = useState(null)
   const [busy, setBusy] = useState('')
   const bodyRef = useRef(null)
   const fileRef = useRef(null)
   const mediaRef = useRef(null)
   const camRef = useRef(null)
-  const recorder = useRef(null)
-  const chunks = useRef([])
   const typingTimer = useRef(null)
   const typingOn = useRef(false)
 
@@ -86,8 +83,6 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
         const dur = await videoDuration(f)
         const blob = await compressVideo(f, (p) => setBusy(`بضغط الفيديو… ${Math.round(p * 100)}%`))
         onSend(conv.id, { kind: 'video', mediaBlob: blob, durationMs: Math.round(dur * 1000), fileName: f.name, fileSize: blob.size })
-      } else if (t.startsWith('audio/')) {
-        onSend(conv.id, { kind: 'voice', mediaBlob: f, durationMs: 0, fileName: f.name, fileSize: f.size })
       } else {
         onSend(conv.id, { kind: 'file', mediaBlob: f, text: f.name, fileName: f.name, fileSize: f.size })
       }
@@ -98,64 +93,22 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
     }
   }
 
-  const startRec = async () => {
-    if (!navigator.mediaDevices || !window.MediaRecorder) { onToast('التسجيل الصوتي مش مدعوم في المتصفح ده'); return }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      chunks.current = []
-      const startAt = Date.now()
-      const mr = new MediaRecorder(stream)
-      mr.ondataavailable = (ev) => { if (ev.data.size) chunks.current.push(ev.data) }
-      mr.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop())
-        const ms = Date.now() - startAt
-        if (ms > 600) {
-          const blob = new Blob(chunks.current, { type: chunks.current[0]?.type || 'audio/webm' })
-          onSend(conv.id, { kind: 'voice', mediaBlob: blob, durationMs: ms, fileName: 'voice.webm', fileSize: blob.size })
-        }
-      }
-      recorder.current = { mr, startAt, iv: null }
-      mr.start()
-      setRec(0)
-      recorder.current.iv = setInterval(() => setRec(Date.now() - startAt), 200)
-    } catch (err) {
-      onToast('محتاج إذن الميكروفون عشان تبعت فويس')
-    }
-  }
-
-  const stopRec = (sendIt) => {
-    const r = recorder.current
-    if (!r) return
-    clearInterval(r.iv)
-    if (!sendIt) r.mr.onstop = () => r.mr.stream.getTracks().forEach((t) => t.stop())
-    r.mr.stop()
-    recorder.current = null
-    setRec(null)
-  }
-
   return (
-    <div className="chat">
+    <div className={`chat ${settings.wallpaper === false ? 'no-wall' : ''}`}>
       <div className="chat-header">
-        <button className="icon-btn" onClick={onBack} aria-label="رجوع"><Back size={20} /></button>
+        <button className="hdr-back" onClick={onBack} aria-label="رجوع"><Back size={24} /></button>
+        <div className="avatar hdr">
+          {conv.avatar ? <img src={conv.avatar} alt="" /> : (conv.name || 'م').slice(0, 1)}
+          {conv.online && !conv.typing && <span className="dot" />}
+        </div>
         <div className="chat-title">
-          <div className="avatar sm">
-            {conv.avatar ? <img src={conv.avatar} alt="" /> : (conv.name || 'م').slice(0, 1)}
-            {conv.online && !conv.typing && <span className="dot" />}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div className="name">{conv.name}</div>
-            <div className={`sub ${conv.typing || conv.online ? 'on' : ''}`}>{presence(conv)}</div>
-          </div>
+          <div className="name">{conv.name}</div>
+          <div className={`sub ${conv.typing || conv.online ? 'on' : ''}`}>{presence(conv)}</div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          <button className="icon-btn plain" onClick={() => onToast('المكالمات الصوتية هتيجي في التحديث الجاي')}><Phone size={20} /></button>
-          <button className="icon-btn plain" onClick={() => onToast('مكالمات الفيديو هتيجي في التحديث الجاي')}><Video size={20} /></button>
-          <button className="icon-btn plain" onClick={() => setMenu(true)}><More size={20} /></button>
-        </div>
+        <button className="hdr-more" onClick={() => setMenu(true)} aria-label="المزيد"><More size={20} /></button>
       </div>
 
-      <div className={`chat-body ${settings.wallpaper === false ? 'no-wall' : ''}`} ref={bodyRef}>
-        <div className="daysep"><span><Lock size={11} style={{ verticalAlign: '-1px', marginInlineEnd: 5 }} />الرسائل مشفّرة أثناء النقل</span></div>
+      <div className="chat-body" ref={bodyRef}>
         {groups.map((g) => {
           if (g.type === 'day') return <div className="daysep" key={g.id}><span>{dateSeparator(g.at)}</span></div>
           const out = g.from === 'me'
@@ -166,16 +119,16 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
                 {g.kind === 'image' && <Photo msg={g} onOpen={(src) => setLight({ src })} />}
                 {g.kind === 'gif' && <Photo msg={g} onOpen={(src) => setLight({ src })} />}
                 {g.kind === 'video' && <VideoMsg msg={g} onOpen={(src) => setLight({ src, video: true })} />}
-                {g.kind === 'voice' && <Voice msg={g} />}
                 {g.kind === 'file' && <FileMsg msg={g} />}
-                {g.text && g.kind === 'text' && <div style={{ padding: '1px 2px 0' }}>{g.text}</div>}
-                {g.text && (g.kind === 'image' || g.kind === 'gif' || g.kind === 'video') && <div style={{ padding: '5px 6px 0' }}>{g.text}</div>}
-                <div className="meta">
-                  <span>{timeOf(g.at)}</span>
-                  {out && (g.status === 'read'
-                    ? <Checks size={15} className="read" />
-                    : g.status === 'delivered' ? <Checks size={15} /> : <Check size={13} />)}
-                </div>
+                {g.text && (g.kind === 'text'
+                  ? <span className="txt">{g.text}<span className="meta"><span>{timeOf(g.at)}</span>{out && (g.status === 'read' ? <Checks size={14} className="read" /> : g.status === 'delivered' ? <Checks size={14} /> : <Check size={12} />)}</span></span>
+                  : <div className="cap">{g.text}<span className="meta"><span>{timeOf(g.at)}</span>{out && (g.status === 'read' ? <Checks size={14} className="read" /> : g.status === 'delivered' ? <Checks size={14} /> : <Check size={12} />)}</span></div>)}
+                {isMedia && !g.text && (
+                  <span className="meta pill">
+                    <span>{timeOf(g.at)}</span>
+                    {out && (g.status === 'read' ? <Checks size={14} className="read" /> : g.status === 'delivered' ? <Checks size={14} /> : <Check size={12} />)}
+                  </span>
+                )}
               </div>
             </div>
           )
@@ -194,26 +147,15 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
       <button className="scroll-down" onClick={() => scrollDown(true)} aria-label="آخر الرسائل"><Down size={20} /></button>
 
       <div className="composer">
-        {rec !== null ? (
-          <>
-            <button className="round" onClick={() => stopRec(false)} style={{ color: '#ff3b57' }} aria-label="إلغاء"><FileIc size={18} /></button>
-            <div className="rec-time">{duration(rec)} — بيسجل…</div>
-            <button className="round primary" onClick={() => stopRec(true)} aria-label="إرسال الفويس"><Send size={19} /></button>
-          </>
-        ) : (
-          <>
-            <button className="round primary" onClick={() => setSheet('attach')} aria-label="إرفاق"><Plus size={22} /></button>
-            <button className="round" onClick={startRec} aria-label="تسجيل صوتي"><Mic size={21} /></button>
-            <button className="round" onClick={() => camRef.current?.click()} aria-label="كاميرا"><Camera size={21} /></button>
-            <div className="field">
-              <input value={text} onChange={changeText} onKeyDown={(e) => { if (e.key === 'Enter') send() }} placeholder="رسالة" aria-label="رسالة" />
-              <button className="emoji-btn" onClick={() => setSheet('emoji')} aria-label="إيموجي"><Emoji size={22} /></button>
-            </div>
-            {text.trim() ? <button className="round primary" onClick={send} aria-label="إرسال"><Send size={19} /></button> : null}
-          </>
-        )}
+        <button className="round" onClick={() => setSheet('attach')} aria-label="إرفاق"><Plus size={24} /></button>
+        <button className="round" onClick={() => camRef.current?.click()} aria-label="كاميرا"><Camera size={22} /></button>
+        <div className="field">
+          <input value={text} onChange={changeText} onKeyDown={(e) => { if (e.key === 'Enter') send() }} placeholder="رسالة" aria-label="رسالة" />
+          <button className="emoji-btn" onClick={() => setSheet('emoji')} aria-label="ستيكر وإيموجي"><Sticker size={24} /></button>
+        </div>
+        {text.trim() ? <button className="round send" onClick={send} aria-label="إرسال"><Send size={20} /></button> : null}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickAny} />
-        <input ref={mediaRef} type="file" accept="video/*,image/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" hidden onChange={pickAny} />
+        <input ref={mediaRef} type="file" accept="video/*,image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" hidden onChange={pickAny} />
         <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={pickAny} />
       </div>
 
@@ -230,17 +172,11 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
             <button className="attach-item" onClick={() => { setSheet(null); mediaRef.current?.click() }}>
               <span className="ic" style={{ background: 'linear-gradient(150deg,#ff9d6e,#f0625b)' }}><Video size={24} /></span>فيديو
             </button>
-            <button className="attach-item" onClick={() => { setSheet(null); camRef.current?.click() }}>
-              <span className="ic" style={{ background: 'linear-gradient(150deg,#63d3a4,#25a86e)' }}><Camera size={24} /></span>كاميرا
-            </button>
             <button className="attach-item" onClick={() => setSheet('gif')}>
               <span className="ic" style={{ background: 'linear-gradient(150deg,#b892ff,#7b4bd8)' }}><GifIc size={24} /></span>GIF
             </button>
             <button className="attach-item" onClick={() => { setSheet(null); mediaRef.current?.click() }}>
               <span className="ic" style={{ background: 'linear-gradient(150deg,#8fb7c9,#4b7f96)' }}><FileIc size={24} /></span>ملف
-            </button>
-            <button className="attach-item" onClick={() => { setSheet(null); startRec() }}>
-              <span className="ic" style={{ background: 'linear-gradient(150deg,#ffb36b,#ff7a45)' }}><Mic size={24} /></span>فويس
             </button>
           </div>
         </div>
@@ -271,7 +207,7 @@ export default function ChatScreen({ conv, messages, settings, onBack, onSend, o
           <div className="sheet">
             <div className="grab" />
             <div className="card" style={{ marginBottom: 10 }}>
-              <button className="item" onClick={() => { setMenu(false); onToast('تم كتم إشعارات المحادثة دي') }}><span className="ic-wrap"><Emoji size={18} /></span><span className="label">كتم الإشعارات</span></button>
+              <button className="item" onClick={() => { setMenu(false); onToast('تم كتم إشعارات المحادثة دي') }}><span className="ic-wrap"><Sticker size={18} /></span><span className="label">كتم الإشعارات</span></button>
               <button className="item" onClick={() => { setMenu(false); onDelete(conv.id) }}><span className="ic-wrap"><FileIc size={18} /></span><span className="label">مسح المحادثة</span></button>
             </div>
             <button className="pill-wide" onClick={() => setMenu(false)}>إلغاء</button>
