@@ -112,6 +112,7 @@ export default function App() {
           messages={state.messages[conv.id] || []}
           settings={state.settings || {}}
           onBack={() => { setOpenId(null); store.setActive(null); location.hash = '#/chats' }}
+          onOpenSettings={() => { setOpenId(null); store.setActive(null); goTab('settings') }}
           onSend={(id, payload) => store.sendMessage(id, payload)}
           onTyping={(id, on) => store.setTyping(id, on)}
           onToast={say}

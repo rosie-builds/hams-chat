@@ -9,6 +9,7 @@ function preview(c) {
   if (m.kind === 'video') return { text: m.text || 'فيديو', icon: 'video' }
   if (m.kind === 'gif') return { text: 'GIF', icon: 'gif' }
   if (m.kind === 'file') return { text: m.text || 'ملف', icon: null }
+  if (m.kind === 'sticker') return { text: 'ستيكر', icon: null }
   return { text: m.text, icon: null }
 }
 
