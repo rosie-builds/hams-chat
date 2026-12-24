@@ -6,7 +6,171 @@ import { compressImage, compressVideo, imageSize } from '../lib/compress'
 import { EMOJIS, STICKERS, QUICK_TEXTS, searchEmoji, searchStickers } from '../data/stickers'
 
 const RECENT_KEY = 'hams.recentEmoji'
-const GIFS = [1, 2, 3, 4, 5, 6].map((n) => `/demo/gif-${n}.jpg`)
+const DEMO_GIFS = [1, 2, 3, 4, 5, 6].map((n) => ({
+  id: `demo-${n}`,
+  title: 'GIF تجريبي',
+  previewUrl: `/demo/gif-${n}.jpg`,
+  sendUrl: `/demo/gif-${n}.jpg`,
+}))
+const GIPHY_KEY = (import.meta.env.VITE_GIPHY_KEY || '').trim()
+const GIPHY_LIMIT = 24
+
+function mapGiphyGif(item) {
+  const images = item?.images || {}
+  const previewUrl = images.fixed_width_small?.url || images.downsized_small?.url || images.preview_gif?.url || images.original?.url
+  const sendUrl = images.downsized_medium?.url || images.fixed_width?.url || images.original?.url
+  if (!previewUrl || !sendUrl) return null
+  return { id: item.id, title: item.title || 'GIF', previewUrl, sendUrl }
+}
+
+async function requestGiphyGifs(query, offset, signal) {
+  const endpoint = query ? 'search' : 'trending'
+  const params = new URLSearchParams({
+    api_key: GIPHY_KEY,
+    limit: String(GIPHY_LIMIT),
+    offset: String(offset),
+    rating: 'g',
+    bundle: 'messaging_non_clips',
+  })
+  if (query) {
+    params.set('q', query.slice(0, 50))
+    params.set('lang', /[\u0600-\u06FF]/.test(query) ? 'ar' : 'en')
+  }
+  const response = await fetch(`https://api.giphy.com/v1/gifs/${endpoint}?${params}`, { signal })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok || !Array.isArray(body.data)) throw new Error('GIPHY request failed')
+  return {
+    items: body.data.map(mapGiphyGif).filter(Boolean),
+    total: Number(body.pagination?.total_count) || 0,
+  }
+}
+
+function GifPicker({ query, searchOpen, onSend }) {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const offsetRef = useRef(0)
+  const loadingMoreRef = useRef(false)
+  const requestIdRef = useRef(0)
+  const moreAbortRef = useRef(null)
+  const scrollRef = useRef(null)
+  const sentinelRef = useRef(null)
+  const searchTerm = searchOpen ? query.trim() : ''
+
+  useEffect(() => {
+    const requestId = ++requestIdRef.current
+    const controller = new AbortController()
+    let alive = true
+    let timer
+    moreAbortRef.current?.abort()
+    setItems([])
+    setLoading(true)
+    setLoadingMore(false)
+    loadingMoreRef.current = false
+    setHasMore(false)
+    setFailed(false)
+    offsetRef.current = 0
+
+    const load = async () => {
+      if (!GIPHY_KEY) {
+        setItems(DEMO_GIFS)
+        setFailed(true)
+        setLoading(false)
+        return
+      }
+      try {
+        const result = await requestGiphyGifs(searchTerm, 0, controller.signal)
+        if (!alive || requestId !== requestIdRef.current) return
+        setItems(result.items)
+        offsetRef.current = result.items.length
+        const maxOffset = searchTerm ? 5000 : 500
+        setHasMore(result.items.length > 0 && offsetRef.current < result.total && offsetRef.current < maxOffset)
+      } catch (error) {
+        if (error.name !== 'AbortError' && alive && requestId === requestIdRef.current) {
+          setItems(DEMO_GIFS)
+          setFailed(true)
+        }
+      } finally {
+        if (alive && requestId === requestIdRef.current) setLoading(false)
+      }
+    }
+
+    timer = setTimeout(load, searchTerm ? 350 : 0)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+      controller.abort()
+      moreAbortRef.current?.abort()
+    }
+  }, [searchTerm])
+
+  const loadMore = async () => {
+    if (!GIPHY_KEY || failed || loading || loadingMoreRef.current || !hasMore) return
+    const requestId = requestIdRef.current
+    const start = offsetRef.current
+    const controller = new AbortController()
+    moreAbortRef.current = controller
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    try {
+      const result = await requestGiphyGifs(searchTerm, start, controller.signal)
+      if (requestId !== requestIdRef.current) return
+      setItems((current) => {
+        const seen = new Set(current.map((item) => item.id))
+        return [...current, ...result.items.filter((item) => !seen.has(item.id))]
+      })
+      offsetRef.current = start + result.items.length
+      const maxOffset = searchTerm ? 5000 : 500
+      setHasMore(result.items.length > 0 && offsetRef.current < result.total && offsetRef.current < maxOffset)
+    } catch (error) {
+      if (error.name !== 'AbortError' && requestId === requestIdRef.current) setHasMore(false)
+    } finally {
+      if (requestId === requestIdRef.current) {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      }
+    }
+  }
+
+  const handleScroll = (event) => {
+    const el = event.currentTarget
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 240) loadMore()
+  }
+
+  useEffect(() => {
+    const root = scrollRef.current
+    const target = sentinelRef.current
+    if (!root || !target || !hasMore || loading || loadingMore) return undefined
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadMore()
+    }, { root, rootMargin: '220px 0px' })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, searchTerm, failed])
+
+  return (
+    <div className="gif-picker" ref={scrollRef} onScroll={handleScroll}>
+      <div className="gif-grid">
+        {items.map((gif) => (
+          <button key={gif.id} type="button" className="gif-result" onClick={() => onSend(gif)} aria-label={`إرسال GIF: ${gif.title}`}>
+            <img src={gif.previewUrl} alt={gif.title} loading="lazy" />
+          </button>
+        ))}
+        {loading && items.length === 0 && Array.from({ length: 6 }, (_, i) => <span className="gif-skeleton" key={`sk${i}`} />)}
+        {!loading && items.length === 0 && <div className="empty-sm">مفيش GIFs هنا</div>}
+        {loadingMore && <div className="gif-loading-more">جارٍ تحميل المزيد…</div>}
+        <span className="gif-sentinel" ref={sentinelRef} aria-hidden="true" />
+      </div>
+      <div className="giphy-attribution">
+        {failed
+          ? <span>GIPHY غير متاح، بنعرض الاختيارات التجريبية</span>
+          : <>Powered by <strong>GIPHY</strong></>}
+      </div>
+    </div>
+  )
+}
 
 function videoDuration(file) {
   return new Promise((resolve) => {
@@ -99,8 +263,8 @@ export default function ChatScreen({ conv, messages, settings, onBack, onOpenSet
     onSend(conv.id, { kind: 'sticker', mediaUrl: s.src, text: '' })
   }
 
-  const sendGif = (src) => {
-    onSend(conv.id, { kind: 'gif', mediaUrl: src, text: 'GIF' })
+  const sendGif = (gif) => {
+    onSend(conv.id, { kind: 'gif', mediaUrl: gif.sendUrl || gif, text: 'GIF' })
   }
 
   const pickAny = async (e) => {
@@ -283,13 +447,7 @@ export default function ChatScreen({ conv, messages, settings, onBack, onOpenSet
               </div>
             )}
 
-            {panel === 'gif' && (
-              <div className="gif-grid">
-                {GIFS.map((src) => (
-                  <img key={src} src={src} alt="GIF" onClick={() => sendGif(src)} />
-                ))}
-              </div>
-            )}
+            {panel === 'gif' && <GifPicker query={q} searchOpen={searchOpen} onSend={sendGif} />}
 
             {panel === 'sticker' && (
               <div className="sticker-grid">
